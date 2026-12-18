@@ -177,6 +177,7 @@ void RPU_WPC_MenuStart() {
 
     RPU_WPC_SetupPorts();
     RPU_WPC_DisplayInit();
+    SetBlanking(false);
 }
 
 void ChangeRelativeVolume(int volToChange, int changeAmount) {

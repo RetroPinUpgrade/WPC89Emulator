@@ -1365,12 +1365,17 @@ int main(void) {
                     RPU_WPC_DisplayShowLogoScreen(0);
                     RPU_WPC_DisplayTextWithLogo("ROM not found", 2);
                 } else {
-                    lastTickCount = currentTickCount;
-                    RPU_WPC_DisplayShowLogoScreen(0);
-                    RPU_WPC_DisplayTextWithLogo("Initializing\nROM...", 2);
                     bool ramChanged = RPU_WPC_RAMRequiresReset();
                     bool romChanged = RPU_WPC_ROMRequiresReset();
+                    
                     if (ramChanged || romChanged) {
+                        // Wipe the hardware display RAM to clear the state restored by the menu
+                        RPU_WPC_DisplayInit();
+                        
+                        // Draw the initialization message on the freshly cleared screen
+                        RPU_WPC_DisplayShowLogoScreen(0);
+                        RPU_WPC_DisplayTextWithLogo("Initializing\nROM...", 2);
+                        
                         if (romChanged) {
                             RTC_BKP2 = 0;
                             SecurityPICSetLearnedID(0);
@@ -1378,10 +1383,14 @@ int main(void) {
                         MPUInitROM(HPSDGetROMPointer(), HPSDGetROMSize());
                         MPUReset(true);
                         romInitComplete = false;
-                        lastTickCount = currentTickCount;
                         speedrunTransitionComplete = false; // Fixes the boot sequence timing
                         ROMIntegrityFailed = false;         // Clears any prior failed boot states
                     }
+                    
+                    // Update the tick count using a fresh read. 
+                    // RPU_WPC_DisplayInit() takes time to clear the RAM, and we don't want 
+                    // the emulator trying to sprint to catch up on missed ticks.
+                    lastTickCount = TwoMHzTicksSinceStart();
                 }
             } else {
                 if ((currentTickCount/CPU_TICKS_PER_SECOND)%2) SetBoardLEDOn();
